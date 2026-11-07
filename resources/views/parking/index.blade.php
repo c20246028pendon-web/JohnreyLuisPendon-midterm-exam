@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Parking Booking System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-900">
+    <div class="max-w-6xl mx-auto py-10 px-4">
+        <div class="flex items-center justify-between mb-6">
+            <div>
+                <h1 class="text-3xl font-bold">Commercial Building Parking Booking System</h1>
+                <p class="text-slate-600">3NF Parking slot and ticket management</p>
+            </div>
+        </div>
+
+        @if (session('success'))
+            <div class="mb-4 rounded border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-700">
+                {{ session('success') }}
+            </div>
+        @endif
+
+        <div class="grid gap-8 lg:grid-cols-2">
+            <div class="rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+                <h2 class="mb-4 text-xl font-semibold">Create Ticket</h2>
+                <form method="POST" action="{{ route('parking.store') }}" class="space-y-4">
+                    @csrf
+                    <div>
+                        <label class="mb-1 block text-sm font-medium">Driver Name</label>
+                        <input name="driver_name" class="w-full rounded border border-slate-300 px-3 py-2" required>
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-sm font-medium">Vehicle Plate</label>
+                        <input name="vehicle_plate" class="w-full rounded border border-slate-300 px-3 py-2" required>
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-sm font-medium">Slot ID</label>
+                        <input type="number" name="slot_id" class="w-full rounded border border-slate-300 px-3 py-2" required>
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-sm font-medium">Entry Time</label>
+                        <input type="datetime-local" name="entry_time" class="w-full rounded border border-slate-300 px-3 py-2" required>
+                    </div>
+                    <button type="submit" class="rounded bg-slate-900 px-4 py-2 font-medium text-white">Save Ticket</button>
+                </form>
+            </div>
+
+            <div class="rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+                <h2 class="mb-4 text-xl font-semibold">Current Tickets</h2>
+                <div class="space-y-3">
+                    @forelse ($tickets as $ticket)
+                        <div class="rounded-lg border border-slate-200 p-4">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="font-semibold">{{ $ticket->driver?->driver_name }}</p>
+                                    <p class="text-sm text-slate-500">Plate: {{ $ticket->vehicle_plate }} | Slot: {{ $ticket->parkingSlot?->slot_number ?? $ticket->slot_id }}</p>
+                                </div>
+                                <span class="rounded-full bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700">
+                                    {{ $ticket->status }}
+                                </span>
+                            </div>
+                            <div class="mt-3 flex items-center justify-between text-sm text-slate-600">
+                                <span>Entry: {{ optional($ticket->entry_time)->format('Y-m-d H:i') }}</span>
+                                <span>Fee: ₱{{ number_format($ticket->total_fee, 2) }}</span>
+                            </div>
+                            @if ($ticket->status === 'active')
+                                <form method="POST" action="{{ route('parking.checkout', $ticket) }}" class="mt-3">
+                                    @csrf
+                                    <button type="submit" class="rounded bg-emerald-600 px-3 py-2 text-sm font-medium text-white">Checkout</button>
+                                </form>
+                            @endif
+                        </div>
+                    @empty
+                        <p class="text-slate-500">No parking tickets found.</p>
+                    @endforelse
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
