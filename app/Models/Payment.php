@@ -11,7 +11,7 @@ class Payment extends Model
     use HasFactory;
 
     protected $fillable = [
-        'ticket_id',
+        'parking_ticket_id',
         'amount',
         'payment_method',
         'payment_status',
@@ -25,6 +25,6 @@ class Payment extends Model
 
     public function parkingTicket(): BelongsTo
     {
-        return $this->belongsTo(ParkingTicket::class, 'ticket_id');
+        return $this->belongsTo(ParkingTicket::class, 'parking_ticket_id');
     }
 }

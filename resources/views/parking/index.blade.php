@@ -11,13 +11,22 @@
         <div class="flex items-center justify-between mb-6">
             <div>
                 <h1 class="text-3xl font-bold">Commercial Building Parking Booking System</h1>
-                <p class="text-slate-600">3NF Parking slot and ticket management</p>
+                <p class="text-slate-600">Parking slot and ticket management</p>
             </div>
         </div>
 
         @if (session('success'))
-            <div class="mb-4 rounded border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-700">
+            <div class="mb-4 flex flex-col gap-3 rounded border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-700 sm:flex-row sm:items-center sm:justify-between">
                 {{ session('success') }}
+                <a href="{{ route('dashboard') }}" class="w-fit rounded bg-emerald-700 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-800">
+                    Back to dashboard
+                </a>
+            </div>
+        @endif
+
+        @if ($errors->any())
+            <div class="mb-4 rounded border border-rose-200 bg-rose-50 px-4 py-3 text-rose-700">
+                {{ $errors->first() }}
             </div>
         @endif
 
@@ -35,14 +44,24 @@
                         <input name="vehicle_plate" class="w-full rounded border border-slate-300 px-3 py-2" required>
                     </div>
                     <div>
-                        <label class="mb-1 block text-sm font-medium">Slot ID</label>
-                        <input type="number" name="slot_id" class="w-full rounded border border-slate-300 px-3 py-2" required>
+                        <label for="slot_id" class="mb-1 block text-sm font-medium">Available parking slot</label>
+                        <select id="slot_id" name="slot_id" class="w-full rounded border border-slate-300 px-3 py-2" required @disabled($slots->isEmpty())>
+                            <option value="">Select an available slot</option>
+                            @foreach ($slots as $slot)
+                                <option value="{{ $slot->id }}" @selected(old('slot_id') == $slot->id)>
+                                    {{ $slot->parkingZone?->zone_name }} · {{ $slot->slot_number }} · ₱{{ number_format($slot->parkingZone?->hourly_rate ?? 0, 2) }}/hour
+                                </option>
+                            @endforeach
+                        </select>
+                        @if ($slots->isEmpty())
+                            <p class="mt-1 text-sm text-amber-700">No available parking slots. Run the database seeder to add the starter slots.</p>
+                        @endif
                     </div>
                     <div>
                         <label class="mb-1 block text-sm font-medium">Entry Time</label>
-                        <input type="datetime-local" name="entry_time" class="w-full rounded border border-slate-300 px-3 py-2" required>
+                        <input type="datetime-local" name="entry_time" min="{{ today()->format('Y-m-d') }}T00:00" max="{{ now()->format('Y-m-d\\TH:i') }}" value="{{ old('entry_time', now()->format('Y-m-d\\TH:i')) }}" class="w-full rounded border border-slate-300 px-3 py-2" required>
                     </div>
-                    <button type="submit" class="rounded bg-slate-900 px-4 py-2 font-medium text-white">Save Ticket</button>
+                    <button type="submit" class="rounded bg-slate-900 px-4 py-2 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50" @disabled($slots->isEmpty())>Save Ticket</button>
                 </form>
             </div>
 
@@ -54,7 +73,7 @@
                             <div class="flex items-center justify-between">
                                 <div>
                                     <p class="font-semibold">{{ $ticket->driver?->driver_name }}</p>
-                                    <p class="text-sm text-slate-500">Plate: {{ $ticket->vehicle_plate }} | Slot: {{ $ticket->parkingSlot?->slot_number ?? $ticket->slot_id }}</p>
+                                    <p class="text-sm text-slate-500">Plate: {{ $ticket->vehicle_plate }} | Slot: {{ $ticket->parkingSlot?->slot_number ?? 'N/A' }} · {{ $ticket->parkingSlot?->parkingZone?->zone_name ?? 'Unassigned' }}</p>
                                 </div>
                                 <span class="rounded-full bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700">
                                     {{ $ticket->status }}

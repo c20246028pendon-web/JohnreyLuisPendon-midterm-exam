@@ -14,6 +14,7 @@ class ParkingSlot extends Model
     protected $fillable = [
         'parking_zone_id',
         'slot_number',
+        'hourly_rate',
         'status',
     ];
 
@@ -25,5 +26,10 @@ class ParkingSlot extends Model
     public function parkingTickets(): HasMany
     {
         return $this->hasMany(ParkingTicket::class, 'parking_slot_id');
+    }
+
+    public function reservations(): HasMany
+    {
+        return $this->hasMany(Reservation::class);
     }
 }

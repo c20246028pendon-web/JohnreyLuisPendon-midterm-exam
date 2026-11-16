@@ -4,7 +4,7 @@ import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/react';
-import { BookOpen, Folder, LayoutGrid } from 'lucide-react';
+import { BookOpen, CalendarDays, CarFront, CreditCard, Folder, LayoutGrid, MapPinned, TicketCheck, Users } from 'lucide-react';
 import AppLogo from './app-logo';
 
 const mainNavItems: NavItem[] = [
@@ -13,6 +13,16 @@ const mainNavItems: NavItem[] = [
         url: '/dashboard',
         icon: LayoutGrid,
     },
+    {
+        title: 'Parking Tickets',
+        url: '/parking/tickets',
+        icon: TicketCheck,
+    },
+    { title: 'Drivers', url: '/parking/drivers', icon: Users },
+    { title: 'Floors', url: '/parking/zones', icon: MapPinned },
+    { title: 'Parking Slots', url: '/parking/slots', icon: CarFront },
+    { title: 'Reservations', url: '/parking/reservations', icon: CalendarDays },
+    { title: 'Payments', url: '/parking/payments', icon: CreditCard },
 ];
 
 const footerNavItems: NavItem[] = [

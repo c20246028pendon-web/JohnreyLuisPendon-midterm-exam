@@ -12,6 +12,7 @@ class Driver extends Model
 
     protected $fillable = [
         'driver_name',
+        'vehicle_plate',
         'phone_number',
         'email',
     ];

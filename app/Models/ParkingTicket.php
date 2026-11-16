@@ -14,12 +14,9 @@ class ParkingTicket extends Model
     protected $fillable = [
         'driver_id',
         'parking_slot_id',
-        'vehicle_plate',
         'entry_time',
         'exit_time',
         'total_hours',
-        'total_fee',
-        'payment_status',
         'status',
     ];
 
@@ -27,14 +24,18 @@ class ParkingTicket extends Model
         'entry_time' => 'datetime',
         'exit_time' => 'datetime',
         'total_hours' => 'decimal:2',
-        'total_fee' => 'decimal:2',
     ];
 
-    protected static function booted(): void
+    public function getVehiclePlateAttribute(): string
     {
-        static::saving(function (self $ticket): void {
-            $ticket->vehicle_plate = strtoupper(trim((string) $ticket->vehicle_plate));
-        });
+        return (string) ($this->driver?->vehicle_plate ?? '');
+    }
+
+    public function getTotalFeeAttribute(): float
+    {
+        $payment = $this->relationLoaded('payments') ? $this->payments->first() : $this->payments()->first();
+
+        return (float) ($payment?->amount ?? 0);
     }
 
     public function driver(): BelongsTo
@@ -49,6 +50,6 @@ class ParkingTicket extends Model
 
     public function payments(): HasMany
     {
-        return $this->hasMany(Payment::class, 'ticket_id');
+        return $this->hasMany(Payment::class, 'parking_ticket_id');
     }
 }

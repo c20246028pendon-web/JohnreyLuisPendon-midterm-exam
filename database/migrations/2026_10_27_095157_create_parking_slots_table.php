@@ -16,8 +16,7 @@ return new class extends Migration
                 ->onDelete('restrict');
 
             $table->string('slot_number');
-            $table->decimal('hourly_rate', 10, 2);
-            $table->string('status')->default('Vacant');
+            $table->string('status')->default('available');
 
             $table->timestamps();
 

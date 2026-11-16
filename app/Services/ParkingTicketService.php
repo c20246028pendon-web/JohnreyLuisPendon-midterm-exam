@@ -6,6 +6,7 @@ use App\Models\Driver;
 use App\Models\ParkingSlot;
 use App\Models\ParkingTicket;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use LogicException;
 
@@ -41,63 +42,85 @@ class ParkingTicketService
 
     public function createTicket(array $payload): ParkingTicket
     {
-        $slot = ParkingSlot::findOrFail($payload['slot_id'] ?? $payload['parking_slot_id'] ?? null);
+        return DB::transaction(function () use ($payload): ParkingTicket {
+            $slot = ParkingSlot::query()
+                ->lockForUpdate()
+                ->findOrFail($payload['slot_id'] ?? $payload['parking_slot_id'] ?? null);
 
-        if ($slot->status !== 'available') {
-            throw new LogicException('The selected parking slot is not available.');
-        }
+            if (strtolower($slot->status) !== 'available') {
+                throw new LogicException('The selected parking slot is not available.');
+            }
 
-        $driverName = trim((string) ($payload['driver_name'] ?? ''));
-        if ($driverName === '') {
-            throw new InvalidArgumentException('Driver name is required.');
-        }
+            $entryTime = Carbon::parse($payload['entry_time'] ?? now());
+            $hasReservation = $slot->reservations()
+                ->where('status', 'confirmed')
+                ->where('starts_at', '<=', $entryTime)
+                ->where('ends_at', '>', $entryTime)
+                ->exists();
 
-        $driver = Driver::firstOrCreate(
-            ['driver_name' => $driverName],
-            ['phone_number' => $payload['phone_number'] ?? null, 'email' => $payload['email'] ?? null]
-        );
+            if ($hasReservation) {
+                throw new LogicException('The selected parking slot is reserved for this time.');
+            }
 
-        $entryTime = Carbon::parse($payload['entry_time'] ?? now());
-        $vehiclePlate = $this->normalizeVehiclePlate((string) ($payload['vehicle_plate'] ?? ''));
+            $driverName = trim((string) ($payload['driver_name'] ?? ''));
+            if ($driverName === '') {
+                throw new InvalidArgumentException('Driver name is required.');
+            }
 
-        if ($vehiclePlate === '') {
-            throw new InvalidArgumentException('Vehicle plate is required.');
-        }
+            $vehiclePlate = $this->normalizeVehiclePlate((string) ($payload['vehicle_plate'] ?? ''));
+            if ($vehiclePlate === '') {
+                throw new InvalidArgumentException('Vehicle plate is required.');
+            }
 
-        $ticket = ParkingTicket::create([
-            'driver_id' => $driver->id,
-            'parking_slot_id' => $slot->id,
-            'vehicle_plate' => $vehiclePlate,
-            'entry_time' => $entryTime,
-            'exit_time' => $payload['exit_time'] ?? null,
-            'total_hours' => 0,
-            'total_fee' => 0,
-            'payment_status' => 'pending',
-            'status' => 'active',
-        ]);
+            $driver = Driver::firstOrCreate(
+                ['vehicle_plate' => $vehiclePlate],
+                ['driver_name' => $driverName]
+            );
 
-        $slot->update(['status' => 'occupied']);
+            $ticket = ParkingTicket::create([
+                'driver_id' => $driver->id,
+                'parking_slot_id' => $slot->id,
+                'entry_time' => $entryTime,
+                'total_hours' => 0,
+                'status' => 'active',
+            ]);
 
-        return $ticket;
+            $slot->update(['status' => 'occupied']);
+
+            return $ticket->load(['driver', 'parkingSlot.parkingZone']);
+        });
     }
 
     public function completeTicket(ParkingTicket $ticket, string|\DateTimeInterface|null $exitTime = null): ParkingTicket
     {
-        $exit = Carbon::parse($exitTime ?? now());
-        $hours = $this->calculateHours($ticket->entry_time, $exit);
-        $rate = (float) ($ticket->parkingSlot?->parkingZone?->hourly_rate ?? 0);
+        return DB::transaction(function () use ($ticket, $exitTime): ParkingTicket {
+            $ticket = ParkingTicket::query()
+                ->lockForUpdate()
+                ->with('parkingSlot.parkingZone')
+                ->findOrFail($ticket->id);
 
-        $ticket->exit_time = $exit;
-        $ticket->total_hours = $hours;
-        $ticket->total_fee = $this->calculateFee($hours, $rate);
-        $ticket->payment_status = 'pending';
-        $ticket->status = 'completed';
-        $ticket->save();
+            if ($ticket->status !== 'active') {
+                throw new LogicException('This parking ticket has already been checked out.');
+            }
 
-        if ($ticket->parkingSlot) {
-            $ticket->parkingSlot->update(['status' => 'available']);
-        }
+            $exit = Carbon::parse($exitTime ?? now());
+            $hours = $this->calculateHours($ticket->entry_time, $exit);
+            $rate = (float) ($ticket->parkingSlot?->parkingZone?->hourly_rate ?? 0);
+            $fee = $this->calculateFee($hours, $rate);
 
-        return $ticket;
+            $ticket->exit_time = $exit;
+            $ticket->total_hours = $hours;
+            $ticket->status = 'completed';
+            $ticket->save();
+            $ticket->payments()->updateOrCreate([], [
+                'amount' => $fee,
+                'payment_status' => 'unpaid',
+            ]);
+
+            $ticket->parkingSlot?->update(['status' => 'available']);
+            $ticket->unsetRelation('payments');
+
+            return $ticket->load(['driver', 'parkingSlot.parkingZone', 'payments']);
+        });
     }
 }
