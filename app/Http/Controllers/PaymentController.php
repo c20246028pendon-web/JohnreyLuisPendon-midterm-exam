@@ -3,18 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\Payment;
-use Illuminate\Http\Request;
+use App\Http\Requests\RecordPaymentRequest;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use LogicException;
 
 class PaymentController extends Controller
 {
-    public function record(Request $request, Payment $payment)
+    public function record(RecordPaymentRequest $request, Payment $payment)
     {
-        $validated = $request->validate([
-            'payment_method' => ['required', Rule::in(['cash', 'gcash', 'bank_transfer'])],
-        ]);
+        $validated = $request->validated();
 
         try {
             DB::transaction(function () use ($payment, $validated): void {

@@ -26,9 +26,17 @@ Route::middleware(['auth'])->group(function () {
     Route::get('parking/slots', [ParkingDataController::class, 'slots'])->name('parking.slots');
     Route::get('parking/tickets', [ParkingDataController::class, 'tickets'])->name('parking.tickets');
     Route::get('parking/payments', [ParkingDataController::class, 'payments'])->name('parking.payments');
+    Route::get('parking/reports/export', [ParkingDataController::class, 'exportReport'])->name('parking.reports.export');
 
     Route::get('dashboard', function () {
-        $tickets = \App\Models\ParkingTicket::with(['driver', 'parkingSlot.parkingZone', 'payments'])
+        $tickets = \App\Models\ParkingTicket::query()
+            ->select(['id', 'driver_id', 'parking_slot_id', 'entry_time', 'exit_time', 'total_hours', 'status'])
+            ->with([
+                'driver:id,driver_name,vehicle_plate',
+                'parkingSlot:id,parking_zone_id,slot_number',
+                'parkingSlot.parkingZone:id,zone_name',
+                'payments:parking_ticket_id,amount',
+            ])
             ->latest()
             ->get()
             ->map(fn ($ticket) => [
@@ -37,7 +45,7 @@ Route::middleware(['auth'])->group(function () {
                 'vehicle_plate' => $ticket->vehicle_plate,
                 'zone_name' => $ticket->parkingSlot?->parkingZone?->zone_name ?? 'Unassigned',
                 'slot_number' => $ticket->parkingSlot?->slot_number ?? 'N/A',
-                'entry_time' => $ticket->entry_time?->format('Y-m-d H:i') ?? 'N/A',
+                'entry_time' => $ticket->entry_time?->format('m/d/Y H:i') ?? 'N/A',
                 'total_fee' => $ticket->total_fee,
                 'status' => $ticket->status,
             ]);

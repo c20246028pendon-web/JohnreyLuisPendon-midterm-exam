@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
-import { CarFront, CircleDollarSign, LogOut, MapPin, Plus, Search, TicketCheck } from 'lucide-react';
+import { CarFront, CircleDollarSign, Download, LogOut, MapPin, Plus, Search, TicketCheck } from 'lucide-react';
 import { useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -50,12 +50,20 @@ export default function Dashboard() {
                         <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
                         <p className="text-sm text-muted-foreground">A live view of tickets and activity across your parking facility.</p>
                     </div>
-                    <Button asChild>
-                        <a href="/parking">
-                            <Plus />
-                            Create ticket
-                        </a>
-                    </Button>
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                        <Button asChild variant="outline">
+                            <a href="/parking/reports/export">
+                                <Download />
+                                Generate report
+                            </a>
+                        </Button>
+                        <Button asChild>
+                            <a href="/parking">
+                                <Plus />
+                                Create ticket
+                            </a>
+                        </Button>
+                    </div>
                 </header>
 
                 <section aria-label="Parking summary" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

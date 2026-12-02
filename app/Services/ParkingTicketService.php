@@ -53,9 +53,7 @@ class ParkingTicketService
 
             $entryTime = Carbon::parse($payload['entry_time'] ?? now());
             $hasReservation = $slot->reservations()
-                ->where('status', 'confirmed')
-                ->where('starts_at', '<=', $entryTime)
-                ->where('ends_at', '>', $entryTime)
+                ->overlapping($entryTime, $entryTime->copy()->addSecond())
                 ->exists();
 
             if ($hasReservation) {
@@ -96,7 +94,10 @@ class ParkingTicketService
         return DB::transaction(function () use ($ticket, $exitTime): ParkingTicket {
             $ticket = ParkingTicket::query()
                 ->lockForUpdate()
-                ->with('parkingSlot.parkingZone')
+                ->with([
+                    'parkingSlot:id,parking_zone_id,slot_number,status',
+                    'parkingSlot.parkingZone:id,hourly_rate',
+                ])
                 ->findOrFail($ticket->id);
 
             if ($ticket->status !== 'active') {

@@ -58,8 +58,19 @@
                         @endif
                     </div>
                     <div>
-                        <label class="mb-1 block text-sm font-medium">Entry Time</label>
-                        <input type="datetime-local" name="entry_time" min="{{ today()->format('Y-m-d') }}T00:00" max="{{ now()->format('Y-m-d\\TH:i') }}" value="{{ old('entry_time', now()->format('Y-m-d\\TH:i')) }}" class="w-full rounded border border-slate-300 px-3 py-2" required>
+                        <label class="mb-1 block text-sm font-medium" for="entry_time">Entry time</label>
+                        <input
+                            id="entry_time"
+                            type="text"
+                            name="entry_time"
+                            placeholder="MM/DD/YYYY HH:MM"
+                            pattern="[0-9]{2}/[0-9]{2}/[0-9]{4} ([01][0-9]|2[0-3]):[0-5][0-9]"
+                            maxlength="16"
+                            value="{{ old('entry_time', now()->format('m/d/Y H:i')) }}"
+                            title="Enter the date as MM/DD/YYYY followed by a 24-hour time such as 20:39."
+                            class="w-full rounded border border-slate-300 px-3 py-2"
+                            required
+                        >
                     </div>
                     <button type="submit" class="rounded bg-slate-900 px-4 py-2 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50" @disabled($slots->isEmpty())>Save Ticket</button>
                 </form>
@@ -80,7 +91,7 @@
                                 </span>
                             </div>
                             <div class="mt-3 flex items-center justify-between text-sm text-slate-600">
-                                <span>Entry: {{ optional($ticket->entry_time)->format('Y-m-d H:i') }}</span>
+                                <span>Entry: {{ optional($ticket->entry_time)->format('m/d/Y H:i') }}</span>
                                 <span>Fee: ₱{{ number_format($ticket->total_fee, 2) }}</span>
                             </div>
                             @if ($ticket->status === 'active')

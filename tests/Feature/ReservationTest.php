@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Driver;
 use App\Models\ParkingSlot;
 use App\Models\ParkingTicket;
 use App\Models\ParkingZone;

@@ -13,9 +13,77 @@ use Inertia\Response;
 
 class ParkingDataController extends Controller
 {
+    public function exportReport()
+    {
+        $activeCount = ParkingTicket::where('status', 'active')->count();
+        $totalFees = Payment::sum('amount');
+        $ticketCount = ParkingTicket::count();
+
+        $filename = 'parking-report-'.now()->format('Y-m-d-His').'.csv';
+
+        return response()->streamDownload(function () use ($activeCount, $ticketCount, $totalFees): void {
+            $output = fopen('php://output', 'w');
+
+            if ($output === false) {
+                return;
+            }
+
+            fprintf($output, "\xEF\xBB\xBF");
+            fputcsv($output, ['PARKING REPORT']);
+            fputcsv($output, ['Generated at', now()->format('Y-m-d H:i:s')]);
+            fputcsv($output, ['Tickets on record', $ticketCount]);
+            fputcsv($output, ['Active vehicles', $activeCount]);
+            fputcsv($output, ['Total fees', 'PHP '.number_format($totalFees, 2)]);
+            fputcsv($output, []);
+            fputcsv($output, [
+                'Ticket ID',
+                'Driver',
+                'Vehicle plate',
+                'Zone',
+                'Slot',
+                'Entry time',
+                'Exit time',
+                'Total hours',
+                'Fee',
+                'Status',
+            ]);
+
+            ParkingTicket::query()
+                ->select(['id', 'driver_id', 'parking_slot_id', 'entry_time', 'exit_time', 'total_hours', 'status'])
+                ->with([
+                    'driver:id,driver_name,vehicle_plate',
+                    'parkingSlot:id,parking_zone_id,slot_number',
+                    'parkingSlot.parkingZone:id,zone_name',
+                    'payments:parking_ticket_id,amount',
+                ])
+                ->latest()
+                ->chunkById(500, function ($tickets) use ($output): void {
+                    foreach ($tickets as $ticket) {
+                        fputcsv($output, [
+                            $ticket->id,
+                            $ticket->driver?->driver_name ?? 'Unknown',
+                            $ticket->vehicle_plate,
+                            $ticket->parkingSlot?->parkingZone?->zone_name ?? 'Unassigned',
+                            $ticket->parkingSlot?->slot_number ?? 'N/A',
+                            $ticket->entry_time?->format('m/d/Y H:i') ?? 'N/A',
+                            $ticket->exit_time?->format('m/d/Y H:i') ?? 'Not checked out',
+                            (string) $ticket->total_hours,
+                            number_format((float) $ticket->total_fee, 2),
+                            $ticket->status,
+                        ]);
+                    }
+                });
+
+            fclose($output);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
     public function drivers(): Response
     {
         $rows = Driver::withCount('parkingTickets')
+            ->select(['id', 'driver_name', 'vehicle_plate', 'phone_number', 'email'])
             ->orderBy('driver_name')
             ->get()
             ->map(fn (Driver $driver) => [
@@ -39,6 +107,7 @@ class ParkingDataController extends Controller
     public function zones(): Response
     {
         $rows = ParkingZone::withCount('parkingSlots')
+            ->select(['id', 'zone_name', 'hourly_rate', 'description'])
             ->orderBy('zone_name')
             ->get()
             ->map(fn (ParkingZone $zone) => [
@@ -59,10 +128,14 @@ class ParkingDataController extends Controller
 
     public function slots(): Response
     {
-        $rows = ParkingSlot::with(['parkingZone', 'reservations' => fn ($query) => $query
-            ->where('status', 'confirmed')
+        $rows = ParkingSlot::with([
+            'parkingZone:id,zone_name',
+            'reservations' => fn ($query) => $query
+            ->select(['id', 'parking_slot_id', 'starts_at', 'ends_at', 'status'])
+            ->confirmed()
             ->where('starts_at', '<=', now())
             ->where('ends_at', '>', now())])
+            ->select(['id', 'parking_zone_id', 'slot_number', 'status'])
             ->withCount('parkingTickets')
             ->orderBy('parking_zone_id')
             ->orderBy('slot_number')
@@ -85,7 +158,14 @@ class ParkingDataController extends Controller
 
     public function tickets(): Response
     {
-        $rows = ParkingTicket::with(['driver', 'parkingSlot.parkingZone', 'payments'])
+        $rows = ParkingTicket::query()
+            ->select(['id', 'driver_id', 'parking_slot_id', 'entry_time', 'exit_time', 'total_hours', 'status'])
+            ->with([
+                'driver:id,driver_name,vehicle_plate',
+                'parkingSlot:id,parking_zone_id,slot_number',
+                'parkingSlot.parkingZone:id,zone_name',
+                'payments:parking_ticket_id,amount',
+            ])
             ->latest()
             ->get()
             ->map(fn (ParkingTicket $ticket) => [
@@ -94,8 +174,8 @@ class ParkingDataController extends Controller
                 'vehicle_plate' => $ticket->vehicle_plate,
                 'zone_name' => $ticket->parkingSlot?->parkingZone?->zone_name ?? 'Unassigned',
                 'slot_number' => $ticket->parkingSlot?->slot_number ?? 'N/A',
-                'entry_time' => $ticket->entry_time?->format('Y-m-d H:i') ?? 'N/A',
-                'exit_time' => $ticket->exit_time?->format('Y-m-d H:i') ?? 'Not checked out',
+                'entry_time' => $ticket->entry_time?->format('m/d/Y H:i') ?? 'N/A',
+                'exit_time' => $ticket->exit_time?->format('m/d/Y H:i') ?? 'Not checked out',
                 'total_hours' => (string) $ticket->total_hours,
                 'total_fee' => 'PHP '.number_format($ticket->total_fee, 2),
                 'status' => $ticket->status,
@@ -116,7 +196,14 @@ class ParkingDataController extends Controller
 
     public function payments(): Response
     {
-        $rows = Payment::with('parkingTicket.driver', 'parkingTicket.parkingSlot.parkingZone')
+        $rows = Payment::query()
+            ->select(['id', 'parking_ticket_id', 'amount', 'payment_method', 'payment_status', 'paid_at'])
+            ->with([
+                'parkingTicket:id,driver_id,parking_slot_id',
+                'parkingTicket.driver:id,driver_name,vehicle_plate',
+                'parkingTicket.parkingSlot:id,parking_zone_id,slot_number',
+                'parkingTicket.parkingSlot.parkingZone:id,zone_name',
+            ])
             ->latest()
             ->get()
             ->map(fn (Payment $payment) => [
@@ -143,7 +230,13 @@ class ParkingDataController extends Controller
 
     public function reservations(): Response
     {
-        $rows = Reservation::with(['driver', 'parkingSlot.parkingZone'])
+        $rows = Reservation::query()
+            ->select(['id', 'driver_id', 'parking_slot_id', 'starts_at', 'ends_at', 'status'])
+            ->with([
+                'driver:id,driver_name,vehicle_plate',
+                'parkingSlot:id,parking_zone_id,slot_number',
+                'parkingSlot.parkingZone:id,zone_name',
+            ])
             ->latest('starts_at')
             ->get()
             ->map(fn (Reservation $reservation) => [

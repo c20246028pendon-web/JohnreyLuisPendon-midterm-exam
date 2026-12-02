@@ -5,9 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Driver;
 use App\Models\ParkingSlot;
 use App\Models\Reservation;
-use Illuminate\Http\Request;
+use App\Http\Requests\StoreReservationRequest;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -20,12 +19,13 @@ class ReservationController extends Controller
         $defaultStart = $minimumStart->copy()->addHour();
         $defaultEnd = $defaultStart->copy()->addHour();
 
-        $slots = ParkingSlot::with('parkingZone')
+        $slots = ParkingSlot::with([
+                'parkingZone:id,zone_name,hourly_rate',
+            ])
+            ->select(['id', 'parking_zone_id', 'slot_number', 'status'])
             ->where('status', 'available')
             ->whereDoesntHave('reservations', fn ($query) => $query
-                ->where('status', 'confirmed')
-                ->where('starts_at', '<', $defaultEnd)
-                ->where('ends_at', '>', $defaultStart))
+                ->overlapping($defaultStart, $defaultEnd))
             ->orderBy('parking_zone_id')
             ->orderBy('slot_number')
             ->get()
@@ -44,15 +44,9 @@ class ReservationController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(StoreReservationRequest $request)
     {
-        $validated = $request->validate([
-            'driver_name' => ['required', 'string', 'max:255'],
-            'vehicle_plate' => ['required', 'string', 'max:30'],
-            'parking_slot_id' => ['required', 'integer', Rule::exists('parking_slots', 'id')->where('status', 'available')],
-            'starts_at' => ['required', 'date', 'after_or_equal:now'],
-            'ends_at' => ['required', 'date', 'after:starts_at'],
-        ]);
+        $validated = $request->validated();
 
         $reservation = DB::transaction(function () use ($validated): Reservation {
             $slot = ParkingSlot::query()->lockForUpdate()->findOrFail($validated['parking_slot_id']);
@@ -62,9 +56,7 @@ class ReservationController extends Controller
 
             $overlaps = Reservation::query()
                 ->where('parking_slot_id', $slot->id)
-                ->where('status', 'confirmed')
-                ->where('starts_at', '<', $validated['ends_at'])
-                ->where('ends_at', '>', $validated['starts_at'])
+                ->overlapping($validated['starts_at'], $validated['ends_at'])
                 ->exists();
 
             if ($overlaps) {

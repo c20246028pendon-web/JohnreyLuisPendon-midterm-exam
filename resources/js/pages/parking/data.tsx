@@ -36,6 +36,7 @@ export default function ParkingData() {
     const [search, setSearch] = useState('');
     const query = search.trim().toLowerCase();
     const filteredRows = rows.filter((row) => Object.values(row).some((value) => String(value).toLowerCase().includes(query)));
+    const columnWidth = `${100 / (columns.length + (paymentActions || reservationActions ? 1 : 0))}%`;
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Dashboard', href: '/dashboard' },
         { title, href: page.url },
@@ -82,16 +83,16 @@ export default function ParkingData() {
                     </CardHeader>
                     <CardContent className="p-0">
                         <div className="overflow-x-auto">
-                            <table className="w-full text-left text-sm">
+                            <table className="w-full table-fixed text-left text-xs md:text-sm">
                                 <thead className="border-y bg-muted/40 text-xs font-medium text-muted-foreground">
                                     <tr>
                                         {columns.map((column) => (
-                                            <th key={column.key} className="whitespace-nowrap px-6 py-3">
+                                            <th key={column.key} className="break-words px-2 py-3 md:px-3" style={{ width: columnWidth }}>
                                                 {column.label}
                                             </th>
                                         ))}
-                                        {paymentActions && <th className="px-6 py-3 text-right">Action</th>}
-                                        {reservationActions && <th className="px-6 py-3 text-right">Action</th>}
+                                        {paymentActions && <th className="px-2 py-3 text-right md:px-3" style={{ width: columnWidth }}>Action</th>}
+                                        {reservationActions && <th className="px-2 py-3 text-right md:px-3" style={{ width: columnWidth }}>Action</th>}
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y">
@@ -103,7 +104,7 @@ export default function ParkingData() {
                                                     const isStatus = column.key === 'status' || column.key === 'payment_status';
 
                                                     return (
-                                                        <td key={column.key} className="whitespace-nowrap px-6 py-4">
+                                                        <td key={column.key} className="break-words px-2 py-3 md:px-3" style={{ width: columnWidth }}>
                                                             {isStatus ? (
                                                                 <Badge variant={['active', 'available', 'paid'].includes(value.toLowerCase()) ? 'default' : 'secondary'}>
                                                                     {value}
@@ -115,7 +116,7 @@ export default function ParkingData() {
                                                     );
                                                 })}
                                                 {paymentActions && (
-                                                    <td className="px-6 py-4 text-right">
+                                                    <td className="px-2 py-3 text-right md:px-3" style={{ width: columnWidth }}>
                                                         {String(row.payment_status).toLowerCase() === 'paid' ? (
                                                             <span className="inline-flex items-center gap-1 text-sm text-emerald-700">
                                                                 <Check className="size-4" />

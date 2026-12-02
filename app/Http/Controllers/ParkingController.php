@@ -4,9 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\ParkingTicket;
 use App\Models\ParkingSlot;
+use App\Http\Requests\StoreParkingTicketRequest;
 use App\Services\ParkingTicketService;
-use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use LogicException;
 use Illuminate\View\View;
 
@@ -19,8 +18,20 @@ class ParkingController extends Controller
     public function index(): View
     {
         return view('parking.index', [
-            'tickets' => ParkingTicket::with(['driver', 'parkingSlot.parkingZone'])->latest()->get(),
-            'slots' => ParkingSlot::with('parkingZone')
+            'tickets' => ParkingTicket::query()
+                ->select(['id', 'driver_id', 'parking_slot_id', 'entry_time', 'exit_time', 'total_hours', 'status'])
+                ->with([
+                    'driver:id,driver_name,vehicle_plate',
+                    'parkingSlot:id,parking_zone_id,slot_number',
+                    'parkingSlot.parkingZone:id,zone_name,hourly_rate',
+                    'payments:parking_ticket_id,amount',
+                ])
+                ->latest()
+                ->get(),
+            'slots' => ParkingSlot::with([
+                    'parkingZone:id,zone_name,hourly_rate',
+                ])
+                ->select(['id', 'parking_zone_id', 'slot_number', 'status'])
                 ->where('status', 'available')
                 ->whereDoesntHave('reservations', fn ($query) => $query
                     ->where('status', 'confirmed')
@@ -32,17 +43,9 @@ class ParkingController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(StoreParkingTicketRequest $request)
     {
-        $validated = $request->validate([
-            'driver_name' => ['required', 'string', 'max:255'],
-            'vehicle_plate' => ['required', 'string', 'max:30'],
-            'slot_id' => ['required', 'integer', Rule::exists('parking_slots', 'id')->where('status', 'available')],
-            'entry_time' => ['required', 'date', 'after_or_equal:today', 'before_or_equal:now'],
-        ], [
-            'entry_time.after_or_equal' => 'Entry date must be today.',
-            'entry_time.before_or_equal' => 'Entry time cannot be in the future.',
-        ]);
+        $validated = $request->validated();
 
         try {
             $ticket = $this->parkingTicketService->createTicket($validated);
