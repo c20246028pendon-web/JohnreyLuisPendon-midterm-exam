@@ -17,6 +17,7 @@ return new class extends Migration
                 ->onDelete('restrict');
 
             $table->decimal('amount', 10, 2);
+            $table->string('payment_method')->nullable();
             $table->string('payment_status')->default('unpaid');
             $table->dateTime('paid_at')->nullable();
 

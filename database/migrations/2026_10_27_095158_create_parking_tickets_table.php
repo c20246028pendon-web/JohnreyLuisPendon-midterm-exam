@@ -21,7 +21,7 @@ return new class extends Migration
 
             $table->dateTime('entry_time');
             $table->dateTime('exit_time')->nullable();
-            $table->unsignedInteger('total_hours')->default(0);
+            $table->decimal('total_hours', 10, 2)->default(0);
             $table->string('status')->default('active');
 
             $table->timestamps();

@@ -12,6 +12,8 @@ return new class extends Migration
             $table->id();
             $table->string('driver_name');
             $table->string('vehicle_plate', 30)->unique();
+            $table->string('phone_number')->nullable();
+            $table->string('email')->nullable();
             $table->timestamps();
 
             $table->index('driver_name');

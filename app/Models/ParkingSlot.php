@@ -15,7 +15,6 @@ class ParkingSlot extends Model
     protected $fillable = [
         'parking_zone_id',
         'slot_number',
-        'hourly_rate',
         'status',
     ];
 
