@@ -46,9 +46,9 @@ export default function Dashboard() {
             <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
                 <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                     <div className="space-y-1">
-                        <p className="text-xs font-semibold tracking-[0.14em] text-muted-foreground">PARKING OPERATIONS</p>
+                        <p className="text-muted-foreground text-xs font-semibold tracking-[0.14em]">PARKING OPERATIONS</p>
                         <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-                        <p className="text-sm text-muted-foreground">A live view of tickets and activity across your parking facility.</p>
+                        <p className="text-muted-foreground text-sm">A live view of tickets and activity across your parking facility.</p>
                     </div>
                     <div className="flex flex-col gap-2 sm:flex-row">
                         <Button asChild variant="outline">
@@ -70,11 +70,11 @@ export default function Dashboard() {
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                             <CardTitle className="text-sm font-medium">Tickets on record</CardTitle>
-                            <TicketCheck className="size-4 text-muted-foreground" />
+                            <TicketCheck className="text-muted-foreground size-4" />
                         </CardHeader>
                         <CardContent>
                             <p className="text-2xl font-semibold tabular-nums">{tickets.length}</p>
-                            <p className="mt-1 text-xs text-muted-foreground">All recorded parking sessions</p>
+                            <p className="text-muted-foreground mt-1 text-xs">All recorded parking sessions</p>
                         </CardContent>
                     </Card>
                     <Card>
@@ -84,7 +84,7 @@ export default function Dashboard() {
                         </CardHeader>
                         <CardContent>
                             <p className="text-2xl font-semibold tabular-nums">{activeCount}</p>
-                            <p className="mt-1 text-xs text-muted-foreground">Currently parked</p>
+                            <p className="text-muted-foreground mt-1 text-xs">Currently parked</p>
                         </CardContent>
                     </Card>
                     <Card>
@@ -94,7 +94,7 @@ export default function Dashboard() {
                         </CardHeader>
                         <CardContent>
                             <p className="text-2xl font-semibold tabular-nums">{zoneCount}</p>
-                            <p className="mt-1 text-xs text-muted-foreground">Zones with ticket activity</p>
+                            <p className="text-muted-foreground mt-1 text-xs">Zones with ticket activity</p>
                         </CardContent>
                     </Card>
                     <Card>
@@ -104,7 +104,7 @@ export default function Dashboard() {
                         </CardHeader>
                         <CardContent>
                             <p className="text-2xl font-semibold tabular-nums">₱{totalFees.toFixed(2)}</p>
-                            <p className="mt-1 text-xs text-muted-foreground">Total fees across these tickets</p>
+                            <p className="text-muted-foreground mt-1 text-xs">Total fees across these tickets</p>
                         </CardContent>
                     </Card>
                 </section>
@@ -116,7 +116,7 @@ export default function Dashboard() {
                             <CardDescription>Search and review the latest parking sessions.</CardDescription>
                         </div>
                         <div className="relative w-full sm:max-w-xs">
-                            <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground" />
+                            <Search className="text-muted-foreground pointer-events-none absolute top-2.5 left-3 size-4" />
                             <Input
                                 aria-label="Search parking tickets"
                                 className="pl-9"
@@ -129,7 +129,7 @@ export default function Dashboard() {
                     <CardContent className="p-0">
                         <div className="overflow-x-auto">
                             <table className="w-full min-w-[850px] text-left text-sm">
-                                <thead className="border-y bg-muted/40 text-xs font-medium text-muted-foreground">
+                                <thead className="bg-muted/40 text-muted-foreground border-y text-xs font-medium">
                                     <tr>
                                         <th className="px-6 py-3">Driver</th>
                                         <th className="px-6 py-3">Vehicle plate</th>
@@ -144,12 +144,12 @@ export default function Dashboard() {
                                 <tbody className="divide-y">
                                     {filteredTickets.length > 0 ? (
                                         filteredTickets.map((ticket) => (
-                                            <tr key={ticket.id} className="transition-colors hover:bg-muted/30">
+                                            <tr key={ticket.id} className="hover:bg-muted/30 transition-colors">
                                                 <td className="px-6 py-4 font-medium">{ticket.driver_name}</td>
                                                 <td className="px-6 py-4 font-mono text-xs">{ticket.vehicle_plate}</td>
                                                 <td className="px-6 py-4">{ticket.zone_name}</td>
                                                 <td className="px-6 py-4">{ticket.slot_number}</td>
-                                                <td className="px-6 py-4 text-muted-foreground">{ticket.entry_time}</td>
+                                                <td className="text-muted-foreground px-6 py-4">{ticket.entry_time}</td>
                                                 <td className="px-6 py-4 text-right tabular-nums">₱{Number(ticket.total_fee ?? 0).toFixed(2)}</td>
                                                 <td className="px-6 py-4">
                                                     <Badge variant={ticket.status === 'active' ? 'default' : 'secondary'}>{ticket.status}</Badge>
@@ -160,10 +160,14 @@ export default function Dashboard() {
                                                             disabled={processingTicketId === ticket.id}
                                                             onClick={() => {
                                                                 setProcessingTicketId(ticket.id);
-                                                                router.post(`/parking/${ticket.id}/checkout`, {}, {
-                                                                    preserveScroll: true,
-                                                                    onFinish: () => setProcessingTicketId(null),
-                                                                });
+                                                                router.post(
+                                                                    `/parking/${ticket.id}/checkout`,
+                                                                    {},
+                                                                    {
+                                                                        preserveScroll: true,
+                                                                        onFinish: () => setProcessingTicketId(null),
+                                                                    },
+                                                                );
                                                             }}
                                                             size="sm"
                                                             variant="outline"
@@ -181,13 +185,15 @@ export default function Dashboard() {
                                         <tr>
                                             <td colSpan={8} className="px-6 py-14 text-center">
                                                 <div className="mx-auto flex max-w-sm flex-col items-center gap-3">
-                                                    <div className="rounded-full bg-muted p-3">
-                                                        <TicketCheck className="size-5 text-muted-foreground" />
+                                                    <div className="bg-muted rounded-full p-3">
+                                                        <TicketCheck className="text-muted-foreground size-5" />
                                                     </div>
                                                     <div className="space-y-1">
                                                         <p className="font-medium">{query ? 'No matching tickets' : 'No parking tickets yet'}</p>
-                                                        <p className="text-sm text-muted-foreground">
-                                                            {query ? 'Try another driver, plate, or zone.' : 'Create a ticket to start tracking parking activity.'}
+                                                        <p className="text-muted-foreground text-sm">
+                                                            {query
+                                                                ? 'Try another driver, plate, or zone.'
+                                                                : 'Create a ticket to start tracking parking activity.'}
                                                         </p>
                                                     </div>
                                                     {!query && (
@@ -202,7 +208,7 @@ export default function Dashboard() {
                                 </tbody>
                             </table>
                         </div>
-                        <div className="border-t px-6 py-3 text-xs text-muted-foreground">
+                        <div className="text-muted-foreground border-t px-6 py-3 text-xs">
                             Showing {filteredTickets.length} of {tickets.length} tickets
                         </div>
                     </CardContent>

@@ -47,10 +47,14 @@
                         <label for="slot_id" class="mb-1 block text-sm font-medium">Available parking slot</label>
                         <select id="slot_id" name="slot_id" class="w-full rounded border border-slate-300 px-3 py-2" required @disabled($slots->isEmpty())>
                             <option value="">Select an available slot</option>
-                            @foreach ($slots as $slot)
-                                <option value="{{ $slot->id }}" @selected(old('slot_id') == $slot->id)>
-                                    {{ $slot->parkingZone?->zone_name }} · {{ $slot->slot_number }} · ₱{{ number_format($slot->parkingZone?->hourly_rate ?? 0, 2) }}/hour
-                                </option>
+                            @foreach ($slots->groupBy(fn ($slot) => $slot->parkingZone?->zone_name ?? 'Unassigned') as $floorName => $floorSlots)
+                                <optgroup label="{{ $floorName }}">
+                                    @foreach ($floorSlots as $slot)
+                                        <option value="{{ $slot->id }}" @selected(old('slot_id') == $slot->id)>
+                                            {{ $slot->slot_number }} · ₱{{ number_format($slot->parkingZone?->hourly_rate ?? 0, 2) }}/hour
+                                        </option>
+                                    @endforeach
+                                </optgroup>
                             @endforeach
                         </select>
                         @if ($slots->isEmpty())

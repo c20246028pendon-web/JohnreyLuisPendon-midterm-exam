@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { Check, Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 
@@ -28,6 +28,7 @@ interface ParkingDataProps {
     action?: { label: string; href: string } | null;
     paymentActions?: boolean;
     reservationActions?: boolean;
+    [key: string]: unknown;
 }
 
 export default function ParkingData() {
@@ -48,9 +49,9 @@ export default function ParkingData() {
             <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
                 <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                     <div className="space-y-1">
-                        <p className="text-xs font-semibold tracking-[0.14em] text-muted-foreground">PARKING OPERATIONS</p>
+                        <p className="text-muted-foreground text-xs font-semibold tracking-[0.14em]">PARKING OPERATIONS</p>
                         <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-                        <p className="text-sm text-muted-foreground">{description}</p>
+                        <p className="text-muted-foreground text-sm">{description}</p>
                     </div>
                     {action && (
                         <Button asChild>
@@ -71,7 +72,7 @@ export default function ParkingData() {
                             </CardDescription>
                         </div>
                         <div className="relative w-full sm:max-w-xs">
-                            <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground" />
+                            <Search className="text-muted-foreground pointer-events-none absolute top-2.5 left-3 size-4" />
                             <Input
                                 aria-label={`Search ${title.toLowerCase()}`}
                                 className="pl-9"
@@ -84,29 +85,43 @@ export default function ParkingData() {
                     <CardContent className="p-0">
                         <div className="overflow-x-auto">
                             <table className="w-full table-fixed text-left text-xs md:text-sm">
-                                <thead className="border-y bg-muted/40 text-xs font-medium text-muted-foreground">
+                                <thead className="bg-muted/40 text-muted-foreground border-y text-xs font-medium">
                                     <tr>
                                         {columns.map((column) => (
-                                            <th key={column.key} className="break-words px-2 py-3 md:px-3" style={{ width: columnWidth }}>
+                                            <th key={column.key} className="px-2 py-3 break-words md:px-3" style={{ width: columnWidth }}>
                                                 {column.label}
                                             </th>
                                         ))}
-                                        {paymentActions && <th className="px-2 py-3 text-right md:px-3" style={{ width: columnWidth }}>Action</th>}
-                                        {reservationActions && <th className="px-2 py-3 text-right md:px-3" style={{ width: columnWidth }}>Action</th>}
+                                        {paymentActions && (
+                                            <th className="px-2 py-3 text-right md:px-3" style={{ width: columnWidth }}>
+                                                Action
+                                            </th>
+                                        )}
+                                        {reservationActions && (
+                                            <th className="px-2 py-3 text-right md:px-3" style={{ width: columnWidth }}>
+                                                Action
+                                            </th>
+                                        )}
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y">
                                     {filteredRows.length ? (
                                         filteredRows.map((row) => (
-                                            <tr key={row.id} className="transition-colors hover:bg-muted/30">
+                                            <tr key={row.id} className="hover:bg-muted/30 transition-colors">
                                                 {columns.map((column) => {
                                                     const value = String(row[column.key] ?? 'Not provided');
                                                     const isStatus = column.key === 'status' || column.key === 'payment_status';
 
                                                     return (
-                                                        <td key={column.key} className="break-words px-2 py-3 md:px-3" style={{ width: columnWidth }}>
+                                                        <td key={column.key} className="px-2 py-3 break-words md:px-3" style={{ width: columnWidth }}>
                                                             {isStatus ? (
-                                                                <Badge variant={['active', 'available', 'paid'].includes(value.toLowerCase()) ? 'default' : 'secondary'}>
+                                                                <Badge
+                                                                    variant={
+                                                                        ['active', 'available', 'paid'].includes(value.toLowerCase())
+                                                                            ? 'default'
+                                                                            : 'secondary'
+                                                                    }
+                                                                >
                                                                     {value}
                                                                 </Badge>
                                                             ) : (
@@ -131,7 +146,13 @@ export default function ParkingData() {
                                                     <td className="px-6 py-4 text-right">
                                                         {String(row.status).toLowerCase() === 'confirmed' ? (
                                                             <Button
-                                                                onClick={() => router.patch(`/parking/reservations/${row.id}/cancel`, {}, { preserveScroll: true })}
+                                                                onClick={() =>
+                                                                    router.patch(
+                                                                        `/parking/reservations/${row.id}/cancel`,
+                                                                        {},
+                                                                        { preserveScroll: true },
+                                                                    )
+                                                                }
                                                                 size="sm"
                                                                 variant="outline"
                                                             >
@@ -146,7 +167,10 @@ export default function ParkingData() {
                                         ))
                                     ) : (
                                         <tr>
-                                            <td colSpan={columns.length + (paymentActions || reservationActions ? 1 : 0)} className="px-6 py-14 text-center text-muted-foreground">
+                                            <td
+                                                colSpan={columns.length + (paymentActions || reservationActions ? 1 : 0)}
+                                                className="text-muted-foreground px-6 py-14 text-center"
+                                            >
                                                 {query ? 'No matching records.' : `No ${title.toLowerCase()} records yet.`}
                                             </td>
                                         </tr>
@@ -182,7 +206,9 @@ function RecordPaymentAction({ paymentId, amount }: { paymentId: number; amount:
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button size="sm" variant="outline">Record payment</Button>
+                <Button size="sm" variant="outline">
+                    Record payment
+                </Button>
             </DialogTrigger>
             <DialogContent>
                 <DialogHeader>
@@ -192,7 +218,9 @@ function RecordPaymentAction({ paymentId, amount }: { paymentId: number; amount:
                     </DialogDescription>
                 </DialogHeader>
                 <div className="space-y-2">
-                    <label className="text-sm font-medium" htmlFor={`payment-method-${paymentId}`}>Payment method</label>
+                    <label className="text-sm font-medium" htmlFor={`payment-method-${paymentId}`}>
+                        Payment method
+                    </label>
                     <Select value={method} onValueChange={setMethod}>
                         <SelectTrigger id={`payment-method-${paymentId}`}>
                             <SelectValue />
